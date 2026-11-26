@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DCF normalizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;800&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise desk tool for a finance professor; calm, exact, no props.
+   IDEA: a weather-map strip of fiscal years: cool blue for actuals, warming to yellow for forecasts.
+   PICTURE: the drop well and the ten-year ledger strip with its mapped lines, live.
+   COLOUR and TYPE: navy ground, blue to teal to yellow scale, red only for a failed check; Red Hat Display and Text.
+   LAYOUT: title, drop well, then review (left) and JSON (right), stacking below 1000px. */
+:root{color-scheme:dark;--bg:#0b1433;--panel:#111c45;--line:#22306a;--ink:#eef1ff;--mute:#a7b0d8;--a:#3b4fd8;--t:#4fc1c6;--y:#f7e463;--r:#e8452c;--ok:#4fc1c6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{--bg:#0b1433}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,48px)/1.05 "Red Hat Display",sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:800 22px/1.2 "Red Hat Display",sans-serif;margin:0 0 12px}
+.lede{color:var(--mute);max-width:68ch;margin:0}
+.scale{height:8px;border-radius:4px;margin:20px 0 6px;background:linear-gradient(90deg,var(--a) 0 50%,var(--t) 50%,var(--y))}
+.scalelab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.drop{margin-top:22px;border:2px dashed #3a4a92;border-radius:14px;padding:28px 20px;text-align:center;background:var(--panel);transition:border-color .2s,background .2s;cursor:pointer}
+.drop.on{border-color:var(--t);background:#14245a}
+.drop b{font:800 20px "Red Hat Display",sans-serif;display:block}
+.drop span{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--a);border-color:var(--a)}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:24px}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+label{font-size:13px;color:var(--mute);display:block}
+input,select{width:100%;margin-top:4px;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #33437f;background:#0b1433;color:var(--ink);font:16px "Red Hat Text",system-ui,sans-serif}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.tog{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px;color:var(--ink)}
+.tog input{width:22px;min-height:22px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+td.src{text-align:left;min-width:170px}td.src select{min-height:36px;font-size:13px;margin:0;padding:4px 6px}
+thead th{font:700 13px "Red Hat Text",system-ui,sans-serif;color:var(--mute)}
+th.pa{border-top:4px solid var(--a)}th.pf{border-top:4px solid var(--t)}th.pf.late{border-top-color:var(--y)}
+td.na{color:#56609a}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--ok)}.dot.bad{background:var(--r)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;font-size:14px}
+.kv div:nth-child(3n+2){text-align:right;font-variant-numeric:tabular-nums}.kv div:nth-child(3n){color:#56609a;font-size:12px}
+.out{position:sticky;top:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--y);color:#0b1433;font:700 15px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid #3a4a92}
+pre{margin:0;max-height:70vh;overflow:auto;background:#070d24;border-radius:10px;padding:14px;font:12.5px/1.5 "Red Hat Mono",monospace;color:#cfd6ff}
+.badge{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:700;background:#123f4a;color:var(--t)}
+.badge.bad{background:#4a1a14;color:#ff9b88}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.err{color:#ff9b88}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){.drop{transition:none}}
+@media(max-width:600px){table{font-size:13px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>DCF normalizer</h1>
+  <p class="lede">Drop any DCF workbook (.xlsx, .xlsm, .xls). It reads the stored values, maps them to standard lines, keeps five actual and five forecast years plus the valuation, and writes a JSON case with no vendor names, field codes or formulas.</p>
+  <div class="scale" aria-hidden="true"></div>
+  <div class="scalelab"><span>5 actual years</span><span>5 forecast years</span></div>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose workbooks">
+    <b>Drop workbooks here, or click to choose</b>
+    <span>Several at once is fine. Files stay in this browser; nothing is uploaded.</span>
+    <input type="file" id="file" accept=".xlsx,.xlsm,.xls,.xlsb,.csv" multiple class="hide">
+  </div>
+  <div class="chips" id="chips"></div>
+  <p class="err" id="err"></p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap grid">
+  <section>
+    <div class="card">
+      <h2>Case details</h2>
+      <div class="fields">
+        <label>Ticker<input id="f_ticker"></label>
+        <label>Company name<input id="f_name"></label>
+        <label>Author name to print<input id="f_author" placeholder="Student's name, as approved"></label>
+        <label>Data as of<input id="f_asof" type="date"></label>
+        <label>Currency<input id="f_currency"></label>
+        <label>Units<select id="f_units"><option>thousands</option><option>millions</option><option>billions</option></select></label>
+        <label>Last actual year<select id="f_last"></select></label>
+      </div>
+      <label class="tog"><input type="checkbox" id="f_peers"> Include peer multiples and peer WACCs (these come from the data service; tickers are always kept)</label>
+    </div>
+    <div class="card">
+      <h2>Lines</h2>
+      <p class="note" style="margin:0 0 10px">Each standard line shows the row it was read from. Change the row if the match is wrong; the JSON updates at once.</p>
+      <div class="scroll"><table id="lines"></table></div>
+    </div>
+    <div class="card">
+      <h2>Checks</h2>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div class="card">
+      <h2>Assumptions and valuation read</h2>
+      <div class="kv" id="scal"></div>
+    </div>
+    <div class="card">
+      <h2>Left out</h2>
+      <p id="strip" class="note" style="margin:0"></p>
+    </div>
+  </section>
+  <aside class="out">
+    <div class="card">
+      <h2>JSON case <span class="badge" id="guard">No vendor names</span></h2>
+      <div class="bar">
+        <button class="btn" id="copy">Copy JSON</button>
+        <button class="btn alt hide" id="save">Save .json</button>
+        <button class="btn alt hide" id="copyall">Copy all cases</button>
+      </div>
+      <p class="note" id="msg" aria-live="polite"></p>
+      <pre id="json"></pre>
+    </div>
+  </aside>
+</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// DCF normalizer core: workbook (SheetJS) -> neutral JSON case. No vendor names in output.
+var DCFN = (function () {
+  var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  var VENDOR = /bloomberg|\bbbg\b|\bbest\b(?= )|capital ?iq|\bcap ?iq\b|\bciq\b|s&p global|factset|refinitiv|\blseg\b|eikon|morningstar|pitchbook|koyfin|yahoo finance|\bmacabacus\b/i;
+  var MNEMONIC = /^[A-Z][A-Z0-9]{1,}(_[A-Z0-9]+){1,}$/;
+  var SKIP_ROW = /consensus|\bbest\b|analyst|moving trend|rolling average|last year'?s|^input|highlight|row # of|click on|edit row|yoy change|% of revenue|^%(?! of the free)|margin$|growth$|ratio /i;
+
+  var LINES = [
+    ['revenue', 'Revenue', /^(total |net )?(revenue|revenues|sales|net sales|turnover)\b/i, /growth|cost|%|per /i],
+    ['cogs', 'Cost of revenue', /cost of (revenue|goods|sales)|^cogs\b/i, /%/],
+    ['gross_profit', 'Gross profit', /gross profit/i, /%|margin/i],
+    ['opex', 'Operating expenses', /operating expense|^opex|^sg&a|selling,? general/i, /%/],
+    ['ebitda', 'EBITDA', /^(adj\.? |adjusted )?ebitda\b/i, /%|margin|multiple|\//i],
+    ['ebit', 'Operating income (EBIT)', /operating income|operating profit|^ebit\b(?!da)/i, /%|tax|margin/i],
+    ['tax_on_ebit', 'Taxes on EBIT', /tax on (operating income|ebit)|taxes on (operating income|ebit)|^(cash )?tax(es)?$|operating taxes/i, /rate|%/i],
+    ['nopat', 'NOPAT', /nopat|net operating profit after tax/i, /%|margin/i],
+    ['d_and_a', 'Depreciation & amortization', /depreciation|^d&a\b/i, /%|ratio/i],
+    ['capex', 'Capital expenditure', /capital expenditure|^capex\b|purchases? of (property|pp&e)/i, /%|ratio|\//],
+    ['change_nwc', 'Change in net working capital', /working capital|\bnwc\b/i, /%/],
+    ['deferred_taxes', 'Change in deferred taxes', /deferred ta/i, /%/],
+    ['other_adjustments', 'Other non-cash adjustments', /other .*non.?cash|other adjustments/i, /%/],
+    ['unlevered_fcf', 'Unlevered free cash flow', /free cash flow|^fcff?\b|unlevered/i, /%|present value|at year|margin|growth|to be|yield|discount/i],
+    ['fcf_fraction', 'Share of year discounted', /% of the free cash flow|portion of (the )?year|stub/i, null],
+    ['discount_period', 'Discount period (years)', /period for discount|discount period/i, null],
+    ['pv_fcf', 'PV of free cash flow', /present value of free cash/i, null]
+  ];
+  var FLOW = ['revenue','cogs','gross_profit','opex','ebitda','ebit','tax_on_ebit','nopat','d_and_a','capex','change_nwc','deferred_taxes','other_adjustments','unlevered_fcf'];
+
+  // [key, include regex, exclude regex, which match: 'first'|'last', plausibility]
+  var SCALARS = [
+    ['wacc', /^wacc$|weighted average cost of cap/i, /peer|implied/i, 'last', function (v) { return v > 0 && v < 0.5; }],
+    ['terminal_growth', /perpetuity growth rate|terminal growth|long.?term growth rate/i, /implied/i, 'last', function (v) { return v > -0.05 && v < 0.15; }],
+    ['exit_multiple', /exit .*(ebitda|multiple)|terminal (ebitda )?multiple/i, /implied/i, 'last', function (v) { return v > 0 && v < 100; }],
+    ['terminal_fcf', /free cash flow at year|terminal (year )?fcf/i, null, 'last'],
+    ['terminal_ebitda', /terminal ebitda|ebitda at year/i, null, 'last'],
+    ['terminal_value', /perpetuity value at|terminal value at|^terminal value$/i, /present/i, 'last'],
+    ['pv_terminal_value', /present value of (perpetuity|terminal)|pv of (terminal|tv)/i, null, 'last'],
+    ['pv_fcfs', /present value of free cash|sum of pv|pv of (fcf|free)/i, null, 'last'],
+    ['enterprise_value', /enterprise value/i, /\/|multiple|implied .*multiple|in millions|exit/i, 'last'],
+    ['short_term_debt', /short.?term debt/i, null, 'last'],
+    ['long_term_debt', /long.?term debt/i, null, 'last'],
+    ['cash', /^(\(-\) )?cash( and|$| &)/i, /flow/i, 'last'],
+    ['net_debt', /net debt/i, null, 'last'],
+    ['preferred_and_minority', /preferred|minority|non.?controlling/i, null, 'last'],
+    ['equity_value', /equity value/i, /\//, 'last'],
+    ['shares_outstanding', /shares outstanding|diluted shares|share count/i, null, 'last'],
+    ['value_per_share', /value per share|implied (share )?price|intrinsic value/i, null, 'last'],
+    ['current_price', /current (share |stock )?price|^share price/i, /target/i, 'last'],
+    ['upside', /upside/i, /consensus/i, 'last']
+  ];
+  var CAP = ['short_term_debt','long_term_debt','cash','net_debt','preferred_and_minority','shares_outstanding','current_price'];
+  var METHOD_KEYS = ['terminal_fcf','terminal_ebitda','terminal_value','pv_terminal_value','pv_fcfs','enterprise_value','equity_value','value_per_share','upside'];
+
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function txt(v) { return typeof v === 'string' ? v.trim() : ''; }
+  function clean(s) { return s.replace(/^\s*\((\+|-|=)\)\s*/, '').replace(/^(less|plus|add|minus)\s*:?\s*/i, '').trim(); }
+  function r4(x) { return isNum(x) ? Math.round(x * 1e4) / 1e4 : null; }
+  function r6(x) { return isNum(x) ? Math.round(x * 1e6) / 1e6 : null; }
+
+  function parsePeriod(v) {
+    if (v instanceof Date) return { year: v.getFullYear(), month: v.getMonth() + 1, flag: null };
+    var s = txt(v), m;
+    if (!s) return null;
+    if ((m = s.match(/^([A-Za-z]{3})[a-z]*[ \-\/.']*'?(\d{2}|\d{4})\s*([AEFPB])?$/)) && MONTHS.indexOf(m[1].toLowerCase()) >= 0)
+      return { year: yr(m[2]), month: MONTHS.indexOf(m[1].toLowerCase()) + 1, flag: m[3] ? m[3].toUpperCase() : null };
+    if ((m = s.match(/^(?:FY|CY)?\s*'?(\d{4}|\d{2})\s*([AEFPB])?$/i)) && (m[1].length === 4 || /^(FY|CY|')/i.test(s) || m[2]))
+      return { year: yr(m[1]), month: null, flag: m[2] ? m[2].toUpperCase() : null };
+    if ((m = s.match(/^(\d{4})\s*(actual|estimate|forecast|projected)$/i)))
+      return { year: +m[1], month: null, flag: /actual/i.test(m[2]) ? 'A' : 'E' };
+    return null;
+  }
+  function yr(s) { var n = +s; return s.length === 2 ? 2000 + n : n; }
+
+  function grid(ws) { return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true }); }
+
+  function findHeader(rows) {
+    var best = null;
+    rows.forEach(function (row, r) {
+      var cols = [];
+      (row || []).forEach(function (v, c) { var p = parsePeriod(v); if (p && p.year > 1990 && p.year < 2100) cols.push({ c: c, p: p }); });
+      if (cols.length >= 5 && (!best || cols.length > best.cols.length)) best = { r: r, cols: cols };
+    });
+    return best;
+  }
+
+  function offsets(rows, hdr) {
+    for (var d = -3; d <= 3; d++) {
+      var row = rows[hdr.r + d]; if (!row || d === 0) continue;
+      var map = {}, n = 0;
+      hdr.cols.forEach(function (h) { var m = txt(row[h.c]).match(/^(-?)(\d+)\s*F[YQ]$/i); if (m) { map[h.c] = (m[1] ? -1 : 1) * +m[2] * (m[1] && +m[2] === 0 ? 1 : 1); map[h.c + '_neg'] = !!m[1]; n++; } });
+      if (n >= 5) return map;
+    }
+    return null;
+  }
+
+  function labelOf(row, firstCol) {
+    var parts = [];
+    for (var c = 0; c < firstCol; c++) { var t = txt(row[c]); if (t && !/^(<<|>>|edit row)$/i.test(t)) parts.push(t); }
+    return parts.join(' · ');
+  }
+
+  function analyze(wb, fileName) {
+    var sheets = wb.SheetNames.map(function (n) { return { name: n, rows: grid(wb.Sheets[n]) }; });
+    // 1. main sheet = the one whose period header carries the most matched lines
+    var main = null;
+    sheets.forEach(function (s) {
+      var h = findHeader(s.rows); if (!h) return;
+      var cands = candidates(s.rows, h), score = 0;
+      LINES.forEach(function (L) { if (cands.some(function (c) { return L[2].test(c.clean) && !(L[3] && L[3].test(c.clean)); })) score++; });
+      if (!main || score > main.score) main = { sheet: s, hdr: h, cands: cands, score: score };
+    });
+    if (!main) throw new Error('No row of fiscal-year headings found (for example "FY2025", "2025A" or "Dec 25").');
+    var hdr = main.hdr, rows = main.sheet.rows;
+
+    // 2. periods: actual vs forecast
+    var off = offsets(rows, hdr), lastActualIdx = -1;
+    hdr.cols.forEach(function (h, i) {
+      if (off && h.c in off) { if (off[h.c + '_neg']) lastActualIdx = i; }
+    });
+    if (lastActualIdx < 0) {
+      var flags = hdr.cols.map(function (h) { return h.p.flag; });
+      var allA = flags.every(function (f) { return f === 'A'; });
+      if (!allA && flags.some(function (f) { return f; })) flags.forEach(function (f, i) { if (f === 'A') lastActualIdx = i; });
+      else {
+        var now = new Date();
+        hdr.cols.forEach(function (h, i) { var end = new Date(h.p.year, h.p.month || 12, 0); if (end < now) lastActualIdx = i; });
+      }
+    }
+    var fyeMonth = hdr.cols[0].p.month || 12;
+
+    // 3. meta and vendor scan
+    var meta = { ticker: null, name: null, currency: null, units: null }, vendor = { sheets: [], labels: 0, codes: 0, consensus: 0 };
+    sheets.forEach(function (s) {
+      if (VENDOR.test(s.name) || /^bbg|_data$/i.test(s.name) && /bbg/i.test(s.name)) vendor.sheets.push(s.name);
+      s.rows.forEach(function (row) {
+        (row || []).forEach(function (v, c) {
+          var t = txt(v); if (!t) return;
+          if (VENDOR.test(t)) vendor.labels++;
+          if (MNEMONIC.test(t)) vendor.codes++;
+          if (/consensus|\bbest\b/i.test(t)) vendor.consensus++;
+          var u = t.match(/in (thousands|millions|billions) of ([A-Z]{3})/i) || t.match(/^\(?\s*(?:\$|US\$)\s*in (thousands|millions|billions)/i);
+          if (u && !meta.units) { meta.units = u[1].toLowerCase(); meta.currency = (u[2] || 'USD').toUpperCase(); }
+          if (!meta.ticker && /^ticker$/i.test(t) && txt(row[c + 1]) && txt(row[c + 1]).length <= 12) meta.ticker = txt(row[c + 1]).replace(/\s+(US|UN|UW|UQ)?\s*Equity$/i, '').replace(/\s+US$/, '');
+          if (!meta.name && /^(company )?name$/i.test(t) && txt(row[c + 1])) meta.name = txt(row[c + 1]);
+        });
+      });
+    });
+
+    return { file: fileName, sheet: main.sheet.name, hdr: hdr, lastActualIdx: lastActualIdx, fyeMonth: fyeMonth,
+      cands: main.cands, auto: autoMap(main.cands), scalars: scalars(sheets, main.sheet.name), peers: peers(sheets),
+      meta: meta, vendor: vendor };
+  }
+
+  function candidates(rows, hdr) {
+    var first = hdr.cols[0].c, out = [];
+    rows.forEach(function (row, r) {
+      if (!row || r === hdr.r) return;
+      var label = labelOf(row, first); if (!label) return;
+      var vals = hdr.cols.map(function (h) { return isNum(row[h.c]) ? row[h.c] : null; });
+      var n = vals.filter(isNum).length; if (n < 3) return;
+      var cl = clean(label.split(' · ')[0]);
+      if (SKIP_ROW.test(cl) || SKIP_ROW.test(label)) return;
+      out.push({ id: 'r' + (r + 1), row: r + 1, label: label, clean: cl, vals: vals, n: n });
+    });
+    return out;
+  }
+
+  function autoMap(cands) {
+    var map = {};
+    LINES.forEach(function (L) {
+      var best = null;
+      cands.forEach(function (c) {
+        if (!L[2].test(c.clean) || (L[3] && L[3].test(c.clean))) return;
+        if (!best || c.n > best.n) best = c;
+      });
+      map[L[0]] = best ? best.id : '';
+    });
+    return map;
+  }
+
+  function scalars(sheets, mainName) {
+    var ordered = sheets.slice().sort(function (a, b) { return (a.name === mainName ? 0 : 1) - (b.name === mainName ? 0 : 1); });
+    var found = {};
+    ordered.forEach(function (s) {
+      var methodRows = [];
+      s.rows.forEach(function (row, r) {
+        var p = -1, m = -1;
+        (row || []).forEach(function (v, c) { var t = txt(v); if (/perpetuity|gordon/i.test(t) && p < 0) p = c; if (/multiple method|exit multiple|ebitda multiple/i.test(t) && m < 0) m = c; });
+        if (p >= 0 && m >= 0) methodRows.push({ r: r, multCol: m });
+      });
+      s.rows.forEach(function (row, r) {
+        if (!row) return;
+        var nums = row.filter(isNum).length; if (nums > 4) return;
+        row.forEach(function (v, c) {
+          var t = clean(txt(v)); if (!t || t.length > 90) return;
+          SCALARS.forEach(function (S) {
+            if (!S[1].test(t) || (S[2] && S[2].test(t))) return;
+            var val = null;
+            for (var k = c + 1; k < Math.min(row.length, c + 13); k++) { if (isNum(row[k])) { val = row[k]; break; } if (txt(row[k])) break; }
+            if (val === null || (S[4] && !S[4](val))) return;
+            var mr = null; methodRows.forEach(function (x) { if (x.r <= r) mr = x; });
+            var method = mr && c >= mr.multCol - 1 ? 'exit_multiple' : 'perpetuity';
+            if (S[0] === 'exit_multiple') method = 'exit_multiple';
+            var key = S[0] + '|' + (METHOD_KEYS.indexOf(S[0]) >= 0 ? method : '-');
+            if (!found[key] || S[3] === 'last' && found[key].sheet === s.name) found[key] = { value: val, sheet: s.name, ref: XLSX.utils.encode_cell({ r: r, c: c }), label: txt(v) };
+          });
+        });
+      });
+    });
+    return found;
+  }
+
+  function peers(sheets) {
+    var out = [];
+    sheets.forEach(function (s) {
+      s.rows.forEach(function (row, r) {
+        if (out.length || !row) return;
+        var tc = row.findIndex(function (v) { return /^ticker$/i.test(txt(v)); });
+        var ec = row.findIndex(function (v) { return /ev\s*\/\s*ebitda/i.test(txt(v)); });
+        if (tc < 0 || ec < 0) return;
+        var wc = row.findIndex(function (v) { return /^wacc$/i.test(txt(v)); });
+        var started = false;
+        for (var k = r + 1; k < Math.min(s.rows.length, r + 40); k++) {
+          var rr = s.rows[k] || [], t = txt(rr[tc]);
+          if (!t) { if (started) break; else continue; }
+          if (/median|mean|average|iqr|limit|max|min/i.test(t)) break;
+          started = true;
+          out.push({ raw: t, ev_ebitda: isNum(rr[ec]) ? rr[ec] : null, wacc: wc >= 0 && isNum(rr[wc]) ? rr[wc] : null });
+        }
+      });
+    });
+    var CC = { US: 'US', UN: 'US', UW: 'US', UQ: 'US', UA: 'US', TT: 'TW', HK: 'HK', SP: 'SG', LN: 'GB', JP: 'JP', JT: 'JP', GR: 'DE', GY: 'DE', FP: 'FR', NA: 'NL', SM: 'ES', IM: 'IT', SW: 'CH', SE: 'CH', CN: 'CA', CT: 'CA', AU: 'AU', AT: 'AU', KS: 'KR', IN: 'IN', IB: 'IN', CH: 'CN', C1: 'CN', C2: 'CN', BZ: 'BR', MM: 'MX', SS: 'SE', DC: 'DK', NO: 'NO', FH: 'FI' };
+    return out.map(function (p) {
+      var m = p.raw.replace(/\s+Equity$/i, '').match(/^(\S+)(?:\s+([A-Z0-9]{2}))?$/);
+      return { ticker: m ? m[1] : p.raw, country: m && m[2] ? (CC[m[2]] || null) : null, ev_ebitda: p.ev_ebitda, wacc: p.wacc };
+    });
+  }
+
+  // Build the neutral JSON from an analysis + the reviewer's choices
+  function build(a, opt) {
+    opt = opt || {};
+    var map = opt.map || a.auto, la = opt.lastActualIdx != null ? opt.lastActualIdx : a.lastActualIdx;
+    var idx = [], i;
+    for (i = la - 4; i <= la + 5; i++) idx.push(i);
+    var mon = a.fyeMonth, MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var periods = idx.map(function (k, j) {
+      var h = a.hdr.cols[k], year = h ? h.p.year : (a.hdr.cols[la].p.year + (k - la));
+      return { fiscal_year: year, label: 'FY' + year, period_end: year + '-' + String(mon).padStart(2, '0'), type: j < 5 ? 'actual' : 'forecast' };
+    });
+    var byId = {}; a.cands.forEach(function (c) { byId[c.id] = c; });
+    var raw = {};
+    LINES.forEach(function (L) {
+      var c = byId[map[L[0]]];
+      raw[L[0]] = idx.map(function (k) { return c && k >= 0 && k < c.vals.length ? c.vals[k] : null; });
+    });
+    var signs = resolveSigns(raw);
+    var lines = {};
+    FLOW.forEach(function (k) {
+      var s = signs[k] || 1;
+      if (raw[k].some(isNum)) lines[k] = raw[k].map(function (v) { return isNum(v) ? r4(s * v) : null; });
+    });
+    var L = lines, rat = {};
+    function series(f) { return idx.map(function (_, j) { var v = f(j); return isNum(v) ? r6(v) : null; }); }
+    function g(k, j) { return L[k] ? L[k][j] : null; }
+    function div(x, y) { return isNum(x) && isNum(y) && y !== 0 ? x / y : null; }
+    if (L.revenue) {
+      rat.revenue_growth = series(function (j) { return j ? div(g('revenue', j), g('revenue', j - 1)) - 1 : (a.cands, null); });
+      [['gross_margin','gross_profit'],['ebitda_margin','ebitda'],['ebit_margin','ebit'],['d_and_a_pct_revenue','d_and_a'],['capex_pct_revenue','capex'],['nwc_change_pct_revenue','change_nwc'],['fcf_margin','unlevered_fcf']]
+        .forEach(function (p) { if (L[p[1]]) rat[p[0]] = series(function (j) { return div(g(p[1], j), g('revenue', j)); }); });
+    }
+    if (L.tax_on_ebit && L.ebit) rat.tax_rate_on_ebit = series(function (j) { return div(g('tax_on_ebit', j), g('ebit', j)); });
+    if (rat.revenue_growth && la - 5 >= 0) { var c0 = byId[map.revenue]; if (c0) rat.revenue_growth[0] = r6(div(c0.vals[la - 4], c0.vals[la - 5]) - 1); }
+
+    var sc = a.scalars;
+    function S(k, m) { var x = sc[k + '|' + (m || '-')]; return x ? x.value : null; }
+    var disc = null;
+    if (raw.fcf_fraction.some(isNum) || raw.discount_period.some(isNum)) {
+      disc = { fcf_fraction: raw.fcf_fraction.slice(5).map(r6), discount_period: raw.discount_period.slice(5).map(r6) };
+      var nk = la + 6, fc = byId[map.fcf_fraction], dp = byId[map.discount_period], fcf = byId[map.unlevered_fcf];
+      if (fc && isNum(fc.vals[nk]) && fc.vals[nk] > 0 && fc.vals[nk] < 1)
+        disc.stub_after_forecast = { fiscal_year: a.hdr.cols[nk] ? a.hdr.cols[nk].p.year : null, unlevered_fcf: fcf ? r4(fcf.vals[nk] * (signs.unlevered_fcf || 1)) : null, fcf_fraction: r6(fc.vals[nk]), discount_period: dp ? r6(dp.vals[nk]) : null };
+    }
+    function method(m) {
+      var o = {}; METHOD_KEYS.forEach(function (k) { var v = S(k, m); if (isNum(v)) o[k] = k === 'upside' ? r6(v) : r4(v); }); return o;
+    }
+    var vp = method('perpetuity'), vm = method('exit_multiple');
+    var cap = {}; CAP.forEach(function (k) { var v = S(k); if (isNum(v)) cap[k] = r4(v); });
+
+    var out = {
+      schema: 'dcf-case/1.0',
+      company: { ticker: opt.ticker || a.meta.ticker, name: opt.name || a.meta.name, currency: opt.currency || a.meta.currency || 'USD',
+        units: opt.units || a.meta.units || 'millions', fiscal_year_end_month: mon },
+      case: { author: opt.author || null, as_of: opt.asOf || null },
+      periods: periods,
+      lines: lines,
+      ratios: rat,
+      assumptions: clean0({ wacc: r6(S('wacc')), terminal_growth: r6(S('terminal_growth')), exit_ev_ebitda: r4(S('exit_multiple')) }),
+      discounting: disc,
+      valuation: clean0({ perpetuity_growth: Object.keys(vp).length ? vp : null, exit_multiple: Object.keys(vm).length ? vm : null }),
+      capital_structure: cap,
+      peers: opt.peerValues ? a.peers.map(function (p) { return clean0({ ticker: p.ticker, country: p.country, ev_ebitda: r4(p.ev_ebitda), wacc: r6(p.wacc) }); })
+        : a.peers.map(function (p) { return clean0({ ticker: p.ticker, country: p.country }); }),
+      conventions: { amounts: 'in ' + (opt.units || a.meta.units || 'millions') + ' of ' + (opt.currency || a.meta.currency || 'USD'),
+        signs: 'cogs, opex, taxes, capex and change_nwc are positive numbers that reduce cash flow; deferred_taxes and other_adjustments are added as signed',
+        fcf: 'unlevered_fcf = nopat + d_and_a - capex - change_nwc + deferred_taxes + other_adjustments' },
+      data_status: { historicals: 'unverified: confirm each actual against the company’s annual report (Form 10-K)', forecasts: 'author’s own assumptions' }
+    };
+    if (!out.discounting) delete out.discounting;
+    if (!out.peers.length) delete out.peers;
+    return out;
+  }
+  function clean0(o) { Object.keys(o).forEach(function (k) { if (o[k] == null) delete o[k]; }); return o; }
+
+  // try sign combinations so that the FCF identity closes
+  function resolveSigns(raw) {
+    var s = {}, keys = ['cogs','opex','tax_on_ebit','capex','change_nwc','deferred_taxes','other_adjustments'];
+    ['cogs','opex','capex'].forEach(function (k) { var v = raw[k].filter(isNum); if (v.length && v.filter(function (x) { return x < 0; }).length > v.length / 2) s[k] = -1; });
+    var f = raw.unlevered_fcf, n = raw.nopat;
+    if (f.some(isNum) && n.some(isNum)) {
+      var best = null;
+      [1, -1].forEach(function (sn) { [1, -1].forEach(function (sd) { [1, -1].forEach(function (so) {
+        var err = 0, cnt = 0;
+        f.forEach(function (fv, j) {
+          if (!isNum(fv) || !isNum(n[j])) return;
+          var calc = n[j] + (raw.d_and_a[j] || 0) - (s.capex || 1) * (raw.capex[j] || 0) - sn * (raw.change_nwc[j] || 0) + sd * (raw.deferred_taxes[j] || 0) + so * (raw.other_adjustments[j] || 0);
+          err += Math.abs(calc - fv); cnt++;
+        });
+        if (cnt && (!best || err < best.err - 1e-9)) best = { err: err, sn: sn, sd: sd, so: so };
+      }); }); });
+      if (best) { if (best.sn < 0) s.change_nwc = -1; if (best.sd < 0) s.deferred_taxes = -1; if (best.so < 0) s.other_adjustments = -1; }
+    }
+    keys.forEach(function (k) { if (!s[k]) s[k] = 1; });
+    return s;
+  }
+
+  function checks(j) {
+    var L = j.lines, out = [];
+    function chk(name, f) {
+      var worst = 0, n = 0;
+      j.periods.forEach(function (_, i) { var r = f(i); if (r) { n++; worst = Math.max(worst, Math.abs(r[0] - r[1]) / Math.max(1, Math.abs(r[1]))); } });
+      if (n) out.push({ name: name, ok: worst < 0.005, worst: worst, n: n });
+    }
+    function v(k, i) { return L[k] && typeof L[k][i] === 'number' ? L[k][i] : null; }
+    function all() { for (var k = 0; k < arguments.length; k++) if (arguments[k] === null) return false; return true; }
+    chk('Gross profit = revenue − cost of revenue', function (i) { var a = v('revenue', i), b = v('cogs', i), c = v('gross_profit', i); return all(a, b, c) && [a - b, c]; });
+    chk('EBIT = gross profit − operating expenses', function (i) { var a = v('gross_profit', i), b = v('opex', i), c = v('ebit', i); return all(a, b, c) && [a - b, c]; });
+    chk('NOPAT = EBIT − taxes on EBIT', function (i) { var a = v('ebit', i), b = v('tax_on_ebit', i), c = v('nopat', i); return all(a, b, c) && [a - b, c]; });
+    chk('Free cash flow identity', function (i) { var n = v('nopat', i), f = v('unlevered_fcf', i); if (!all(n, f)) return false;
+      return [n + (v('d_and_a', i) || 0) - (v('capex', i) || 0) - (v('change_nwc', i) || 0) + (v('deferred_taxes', i) || 0) + (v('other_adjustments', i) || 0), f]; });
+    var vals = j.valuation || {}, cs = j.capital_structure || {};
+    Object.keys(vals).forEach(function (m) {
+      var x = vals[m], nm = m === 'perpetuity_growth' ? 'perpetuity' : 'exit multiple';
+      if ([x.pv_terminal_value, x.pv_fcfs, x.enterprise_value].every(isNum)) out.push(one('EV = PV terminal + PV cash flows (' + nm + ')', x.pv_terminal_value + x.pv_fcfs, x.enterprise_value));
+      var nd = isNum(cs.net_debt) ? cs.net_debt : null;
+      if ([x.enterprise_value, x.equity_value, nd].every(isNum)) out.push(one('Equity = EV − net debt − preferred (' + nm + ')', x.enterprise_value - nd - (cs.preferred_and_minority || 0), x.equity_value));
+      if ([x.equity_value, cs.shares_outstanding, x.value_per_share].every(isNum)) out.push(one('Value per share = equity / shares (' + nm + ')', x.equity_value / cs.shares_outstanding, x.value_per_share));
+    });
+    return out;
+    function one(n, a, b) { var w = Math.abs(a - b) / Math.max(1, Math.abs(b)); return { name: n, ok: w < 0.005, worst: w, n: 1 }; }
+  }
+
+  function vendorTrace(jsonText) { var m = jsonText.match(VENDOR); return m ? m[0] : null; }
+
+  return { analyze: analyze, build: build, checks: checks, vendorTrace: vendorTrace, LINES: LINES };
+})();
+
+
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = v => v == null ? '–' : Math.abs(v) >= 1000 ? v.toLocaleString('en-US', {maximumFractionDigits: 0}) : v.toLocaleString('en-US', {maximumFractionDigits: 1});
+  const NAMES = Object.fromEntries(DCFN.LINES.map(l => [l[0], l[1]]));
+  const cases = []; let cur = -1, downloads = null;
+
+  function sample() {
+    const yrs = ['FY2020A','FY2021A','FY2022A','FY2023A','FY2024A','FY2025A','FY2026E','FY2027E','FY2028E','FY2029E','FY2030E'];
+    const rev = yrs.map((_, i) => 500 * Math.pow(1.07, i));
+    const row = (n, f) => [n, ...rev.map(f)];
+    const aoa = [['Ticker', 'SMPL'], ['Name', 'Sample Industries'], ['$ in millions'], [], ['', ...yrs],
+      row('Revenue', r => r), row('Cost of revenue', r => r * .62), row('Gross profit', r => r * .38), row('Operating expenses', r => r * .22),
+      row('Operating income', r => r * .16), row('Taxes on operating income', r => r * .16 * .21), row('NOPAT', r => r * .16 * .79),
+      row('Depreciation & amortization', r => r * .04), row('Capital expenditure', r => -r * .05), row('Change in net working capital', r => -r * .01),
+      row('Unlevered free cash flow', r => r * (.16 * .79 + .04 - .05 - .01)), [], ['WACC', .09], ['Perpetuity growth rate', .025]];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Model'); return wb;
+  }
+
+  function add(wb, name, isSample) {
+    const a = DCFN.analyze(wb, name);
+    const c = { a, name, isSample, map: Object.assign({}, a.auto), last: a.lastActualIdx, ticker: a.meta.ticker || '', cname: a.meta.name || '',
+      author: '', asOf: new Date().toISOString().slice(0, 10), currency: a.meta.currency || 'USD', units: a.meta.units || 'millions', peers: false };
+    if (cases.length === 1 && cases[0].isSample) cases.length = 0;
+    cases.push(c); cur = cases.length - 1;
+  }
+
+  async function readFiles(files) {
+    $('err').textContent = '';
+    for (const f of files) {
+      try { const buf = await f.arrayBuffer(); add(XLSX.read(buf, { type: 'array', cellDates: true }), f.name); }
+      catch (e) { $('err').textContent += f.name + ': ' + e.message + ' '; }
+    }
+    render();
+  }
+
+  function json(c) {
+    return DCFN.build(c.a, { map: c.map, lastActualIdx: c.last, ticker: c.ticker || null, name: c.cname || null, author: c.author || null,
+      asOf: c.asOf || null, currency: c.currency, units: c.units, peerValues: c.peers });
+  }
+
+  function render() {
+    $('chips').innerHTML = cases.map((c, i) => `<button class="chip" data-i="${i}" aria-pressed="${i === cur}">${esc(c.isSample ? 'Sample (made-up numbers)' : (c.ticker || c.name))}</button>`).join('');
+    $('copyall').classList.toggle('hide', cases.length < 2);
+    const c = cases[cur]; if (!c) return;
+    $('f_ticker').value = c.ticker; $('f_name').value = c.cname; $('f_author').value = c.author; $('f_asof').value = c.asOf;
+    $('f_currency').value = c.currency; $('f_units').value = c.units; $('f_peers').checked = c.peers;
+    const H = c.a.hdr.cols;
+    $('f_last').innerHTML = H.map((h, i) => i >= 4 && i + 5 < H.length + 1 ? `<option value="${i}"${i === c.last ? ' selected' : ''}>FY${h.p.year}</option>` : '').join('');
+    renderBody();
+  }
+
+  function renderBody() {
+    const c = cases[cur], j = json(c), a = c.a;
+    const opts = a.cands.map(x => `<option value="${x.id}">row ${x.row} · ${esc(x.label.slice(0, 48))}</option>`).join('');
+    const head = j.periods.map((p, i) => `<th class="${p.type === 'actual' ? 'pa' : 'pf' + (i > 7 ? ' late' : '')}">${p.label}${p.type === 'actual' ? ' A' : ' F'}</th>`).join('');
+    const body = DCFN.LINES.map(L => {
+      const k = L[0], src = a.cands.find(x => x.id === c.map[k]);
+      const vals = j.lines[k] || Array.from({ length: 10 }, (_, n) => { const v = src ? src.vals[c.last - 4 + n] : null; return typeof v === 'number' ? v : null; });
+      return `<tr><td>${esc(L[1])}</td><td class="src"><select data-k="${k}" aria-label="Source row for ${esc(L[1])}"><option value="">not in file</option>${opts}</select></td>${vals.map(v => `<td class="${v == null ? 'na' : ''}">${k === 'fcf_fraction' || k === 'discount_period' ? (v == null ? '–' : v.toFixed(3)) : fmt(v)}</td>`).join('')}</tr>`;
+    }).join('');
+    $('lines').innerHTML = `<thead><tr><th>Line</th><th style="text-align:left">Read from</th>${head}</tr></thead><tbody>${body}</tbody>`;
+    $('lines').querySelectorAll('select').forEach(s => { s.value = c.map[s.dataset.k] || ''; });
+    const ch = DCFN.checks(j);
+    $('checks').innerHTML = ch.length ? ch.map(x => `<li><span class="dot${x.ok ? '' : ' bad'}"></span><span>${esc(x.name)}${x.ok ? '' : ` · off by up to ${(x.worst * 100).toFixed(2)}%`}</span></li>`).join('')
+      : '<li>Not enough lines to check. Map revenue, NOPAT and free cash flow first.</li>';
+    const pct = k => /wacc|growth|upside/.test(k);
+    $('scal').innerHTML = Object.entries(a.scalars).sort().map(([k, v]) => { const [n, m] = k.split('|');
+      return `<div>${esc(n.replace(/_/g, ' '))}${m !== '-' ? ` <span style="color:var(--mute)">(${m === 'perpetuity' ? 'perpetuity' : 'exit multiple'})</span>` : ''}</div><div>${pct(n) ? (v.value * 100).toFixed(2) + '%' : fmt(v.value)}</div><div>${esc(v.sheet)}!${esc(v.ref)}</div>`; }).join('') || '<div>Nothing found</div><div></div><div></div>';
+    const vd = a.vendor;
+    $('strip').innerHTML = `Values only: formulas are not carried. ${vd.sheets.length ? `Data-service sheets ignored: ${vd.sheets.map(esc).join(', ')}. ` : ''}${vd.labels} cells naming a data service, ${vd.codes} field codes and ${vd.consensus} consensus or analyst-estimate cells stayed out of the JSON. ${a.peers.length ? `${a.peers.length} peers found; ${c.peers ? 'their multiples are included.' : 'only their tickers are included.'}` : ''} Historical years are marked unverified: confirm them against the company's 10-K before publishing.`;
+    const text = JSON.stringify(j, null, 2);
+    $('json').textContent = text;
+    const t = DCFN.vendorTrace(text);
+    $('guard').textContent = t ? 'Contains "' + t + '"' : 'No vendor names'; $('guard').classList.toggle('bad', !!t);
+  }
+
+  const drop = $('drop');
+  drop.addEventListener('click', () => $('file').click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+  $('file').addEventListener('change', e => { readFiles([...e.target.files]); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+  drop.addEventListener('drop', e => readFiles([...e.dataTransfer.files]));
+  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { cur = +b.dataset.i; render(); } });
+  $('lines').addEventListener('change', e => { const s = e.target.closest('select'); if (s) { cases[cur].map[s.dataset.k] = s.value; renderBody(); } });
+  const bind = (id, key, ev) => $(id).addEventListener(ev || 'input', e => { const c = cases[cur]; if (!c) return; c[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (key === 'ticker') render(); else renderBody(); });
+  bind('f_ticker', 'ticker'); bind('f_name', 'cname'); bind('f_author', 'author'); bind('f_asof', 'asOf'); bind('f_currency', 'currency');
+  bind('f_units', 'units', 'change'); bind('f_peers', 'peers', 'change');
+  $('f_last').addEventListener('change', e => { cases[cur].last = +e.target.value; renderBody(); });
+
+  const say = m => { $('msg').textContent = m; };
+  async function copy(text) { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch (e) { say('Copy was blocked here. Select the JSON below and copy it by hand.'); } }
+  $('copy').addEventListener('click', () => copy($('json').textContent));
+  $('copyall').addEventListener('click', () => copy(JSON.stringify(cases.filter(c => !c.isSample).map(json), null, 2)));
+  $('save').addEventListener('click', async () => {
+    const c = cases[cur]; if (!downloads || !c) return;
+    const fy = json(c).periods[4].fiscal_year;
+    try { await downloads.save({ filename: (c.ticker || 'dcf-case').replace(/[^A-Za-z0-9_-]/g, '') + '-FY' + fy + '.json', data: $('json').textContent }); say('Saved.'); }
+    catch (e) { say('Not saved: ' + (e && e.message ? e.message : 'the save was declined.')); }
+  });
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { downloads = d; if (d) $('save').classList.remove('hide'); }).catch(() => {});
+
+  try { add(sample(), 'Sample', true); render(); } catch (e) { $('err').textContent = e.message; }
+}
+</script>
+</body>
+</html>
