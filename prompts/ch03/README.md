@@ -164,7 +164,90 @@ Follow-ups:
 - "Show me how these decisions might differ if this was a software company instead of a manufacturing company."
 - "What non-financial factors should I consider alongside the financial statement analysis?"
 
-## P3.14 Single Transaction Cascade
+## P3.14 CFO's Monthly Review
+
+```text
+You are a CFO preparing for a monthly executive meeting. Create an analysis framework showing how you would use the past three months of financial statements to:
+- Evaluate current performance
+- Identify potential problems
+- Recommend action items Include specific metrics you would highlight and explain why they're important for internal decision-making.
+```
+
+Follow-ups:
+
+- "What trends in these metrics would raise red flags requiring immediate action?"
+- "Create a sample executive summary highlighting key findings from this analysis."
+- "How would you adjust your analysis during different business cycles (growth, recession, recovery)?"
+- "What additional internal data would you need beyond the standard financial statements?"
+
+## P3.15 Budget vs. Actual Analyst
+
+```text
+Walk me through a variance analysis process comparing budgeted versus actual financial statements. Use a retail company as an example, and show me:
+- Which variances matter most and why
+- How to identify the root causes of variances
+- What actions you might recommend based on different types of variances Include both favorable and unfavorable variance scenarios.
+```
+
+Follow-ups:
+
+- "Create a decision tree for investigating significant variances."
+- "How would seasonal factors affect your variance analysis?"
+- "Show me how to distinguish between controllable and uncontrollable variances."
+- "What variance thresholds should trigger management attention?"
+
+## P3.16 Investment Analyst Simulation
+
+```text
+Act as an investment analyst teaching me how to analyze a company for potential investment. Using Apple's latest annual report:
+- Walk me through your step-by-step analysis process
+- Show me which key metrics you would calculate
+- Explain how you would compare these metrics against competitors like Microsoft and Samsung
+- Identify potential red flags that would concern investors Explain your reasoning at each step.
+```
+
+Follow-ups:
+
+- "How would your analysis differ if you were a bond investor instead of an equity investor?"
+- "Create a checklist of the most important financial ratios for evaluating tech companies versus retail companies."
+- "Show me how to analyze the quality of earnings and identify potential accounting red flags."
+- "What industry-specific metrics would you add to this analysis?"
+
+## P3.17 Credit Analysis Decision
+
+```text
+You are a bank loan officer evaluating a loan application from a medium-sized retail chain. Create a framework showing:
+- Key financial metrics you would analyze
+- Minimum acceptable ratios
+- Required documentation beyond financial statements
+- Risk factors to consider Use real-world examples to explain what constitutes good versus concerning metrics.
+```
+
+Follow-ups:
+
+- "What would be different if you were analyzing a startup versus an established company?"
+- "Create a scenario where the numbers look good but hidden risks exist."
+- "How would economic conditions affect your lending criteria?"
+- "Walk me through your analysis if the company had seasonal revenue patterns."
+
+## P3.18 M&A Due Diligence
+
+```text
+Teach me how to conduct financial due diligence for a merger or acquisition. Create a comprehensive framework for:
+- Analyzing historical financial performance
+- Identifying potential synergies
+- Uncovering financial risks
+- Valuing the target company Use a hypothetical acquisition of a software company to illustrate each step.
+```
+
+Follow-ups:
+
+- "What are the most common financial 'deal breakers' in M&A transactions?"
+- "Show me how to adjust financial statements for one-time events or accounting differences."
+- "Create a template for calculating potential synergies."
+- "What additional analysis would you need for a cross-border acquisition?"
+
+## P3.19 Single Transaction Cascade
 
 ```text
 Act as a financial teacher. Show me how a single business transaction affects all financial statements. Use the example of a company purchasing $1 million in equipment with 30% cash and 70% bank loan. Walk me through every change in each financial statement (Balance Sheet, Income Statement, Cash Flow Statement, and Equity Statement) at the time of purchase and over the next two years as the equipment is depreciated and the loan is repaid.
@@ -177,7 +260,7 @@ Follow-ups:
 - "What key ratios would be affected by this equipment purchase, and how?"
 - "Generate a set of journal entries that tracks this transaction through all statements."
 
-## P3.15 Financial Detective
+## P3.20 Financial Detective
 
 ```text
 You are a forensic accountant teaching me about red flags in financial statements. Show me three scenarios where the interconnection between statements reveals problems that wouldn't be visible by looking at any single statement alone. For each scenario:
@@ -198,7 +281,7 @@ Follow-ups:
 - "Walk me through a real-world example where these interconnections revealed fraud."
 - "What legitimate business situations might create similar patterns?"
 
-## P3.16 Growth Story Analysis
+## P3.21 Growth Story Analysis
 
 ```text
 Teach me how different growth strategies affect financial statement relationships. Compare three scenarios:
