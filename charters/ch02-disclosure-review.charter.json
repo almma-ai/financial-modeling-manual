@@ -1,0 +1,87 @@
+{
+  "spec": "delegation-charter/0.1.3",
+  "id": "chr_fsmm_ch02_disclosure_review",
+  "version": 1,
+  "name": "A disclosure review of your valuation memo",
+  "description": "Before you share a valuation memo, an agent reads it and lists every place where AI use, a source or an uncertainty is not disclosed.",
+  "purpose": "A student exercise from The AI-Powered Financial Statements Modeling Manual, 2nd ed., chapter 2. Replace every value marked REPLACE before activating.",
+  "state": "draft",
+  "owner": {
+    "identity": "user:REPLACE-student"
+  },
+  "escalation_recipient": {
+    "identity": "user:REPLACE-student",
+    "backup": "role:REPLACE-instructor"
+  },
+  "approval_authority": {
+    "identity": "user:REPLACE-instructor"
+  },
+  "scope": {
+    "will_do": [
+      "List undisclosed AI use, unsourced figures and certainty claims, with their location in the memo"
+    ],
+    "never_do": [
+      {
+        "item": "Edit the memo",
+        "enforcement": "enforced",
+        "tool": "valuation_memo"
+      },
+      {
+        "item": "Judge whether the valuation is right",
+        "enforcement": "instructed"
+      }
+    ]
+  },
+  "systems": [
+    {
+      "tool": "valuation_memo",
+      "access": "read"
+    }
+  ],
+  "inputs": {
+    "required": [
+      "valuation_memo"
+    ],
+    "optional": []
+  },
+  "outputs": [
+    {
+      "item": "draft_for_review",
+      "recipient": "user:REPLACE-student"
+    }
+  ],
+  "escalation_rules": [
+    {
+      "trigger": "out_of_scope",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "never_do_match",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "missing_required_input",
+      "action": "ask_requester"
+    },
+    {
+      "trigger": "irreversible_action",
+      "action": "hold_for_approval",
+      "to": "approval_authority"
+    },
+    {
+      "trigger": "action_found_wrong",
+      "action": "notify_with_record",
+      "to": [
+        "escalation_recipient"
+      ]
+    }
+  ],
+  "constraints": {
+    "irreversible_actions": "require_approval",
+    "max_tool_calls_per_run": 30,
+    "background_runs": false,
+    "retention_days": 365
+  }
+}

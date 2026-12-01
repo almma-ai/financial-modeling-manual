@@ -1,0 +1,98 @@
+{
+  "spec": "delegation-charter/0.1.3",
+  "id": "chr_fsmm_ch06_fcf_reconciliation",
+  "version": 1,
+  "name": "Rebuilding free cash flow",
+  "description": "An agent rebuilds historical unlevered free cash flow from the cash flow statement and explains every difference from reported operating cash flow.",
+  "purpose": "A student exercise from The AI-Powered Financial Statements Modeling Manual, 2nd ed., chapter 6. Replace every value marked REPLACE before activating.",
+  "state": "draft",
+  "owner": {
+    "identity": "user:REPLACE-student"
+  },
+  "escalation_recipient": {
+    "identity": "user:REPLACE-student",
+    "backup": "role:REPLACE-instructor"
+  },
+  "approval_authority": {
+    "identity": "user:REPLACE-instructor"
+  },
+  "scope": {
+    "will_do": [
+      "Compute unlevered free cash flow for each historical year",
+      "Reconcile it to reported operating cash flow"
+    ],
+    "never_do": [
+      {
+        "item": "Edit the raw-data tab",
+        "enforcement": "enforced",
+        "tool": "model_raw_tab"
+      },
+      {
+        "item": "Leave a difference unexplained",
+        "enforcement": "instructed"
+      }
+    ]
+  },
+  "systems": [
+    {
+      "tool": "model_raw_tab",
+      "access": "read"
+    },
+    {
+      "tool": "model_analysis_tab",
+      "access": "write",
+      "reversal": {
+        "owner": "user:REPLACE-student",
+        "window_hours": 168
+      }
+    }
+  ],
+  "inputs": {
+    "required": [
+      "model_raw_tab",
+      "difference_threshold"
+    ],
+    "optional": []
+  },
+  "outputs": [
+    {
+      "item": "draft_for_review",
+      "recipient": "user:REPLACE-student"
+    }
+  ],
+  "escalation_rules": [
+    {
+      "trigger": "out_of_scope",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "never_do_match",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "missing_required_input",
+      "action": "ask_requester"
+    },
+    {
+      "trigger": "irreversible_action",
+      "action": "hold_for_approval",
+      "to": "approval_authority"
+    },
+    {
+      "trigger": "action_found_wrong",
+      "action": "notify_with_record",
+      "to": [
+        "escalation_recipient",
+        "reversal_owner"
+      ]
+    }
+  ],
+  "constraints": {
+    "irreversible_actions": "require_approval",
+    "max_tool_calls_per_run": 30,
+    "background_runs": false,
+    "retention_days": 365
+  }
+}

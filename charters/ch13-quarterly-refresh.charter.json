@@ -1,0 +1,108 @@
+{
+  "spec": "delegation-charter/0.1.3",
+  "id": "chr_fsmm_ch13_quarterly_refresh",
+  "version": 1,
+  "name": "Running the valuation each quarter",
+  "description": "When the company files a new 10-Q or 10-K, an agent updates the historical data, reruns the valuation and drafts a note on what changed. Section 13.8.1 works through it.",
+  "purpose": "A student exercise from The AI-Powered Financial Statements Modeling Manual, 2nd ed., chapter 13. Replace every value marked REPLACE before activating.",
+  "state": "draft",
+  "owner": {
+    "identity": "user:REPLACE-student"
+  },
+  "escalation_recipient": {
+    "identity": "user:REPLACE-student",
+    "backup": "role:REPLACE-instructor"
+  },
+  "approval_authority": {
+    "identity": "user:REPLACE-instructor"
+  },
+  "scope": {
+    "will_do": [
+      "Update historical data from each new filing",
+      "Rerun the base case, scenarios and simulation",
+      "Draft a note on what changed"
+    ],
+    "never_do": [
+      {
+        "item": "Change an assumption",
+        "enforcement": "enforced",
+        "tool": "model_assumptions"
+      },
+      {
+        "item": "Publish or send the valuation",
+        "enforcement": "instructed"
+      },
+      {
+        "item": "Call the value a price target",
+        "enforcement": "instructed"
+      }
+    ]
+  },
+  "systems": [
+    {
+      "tool": "sec_edgar_filings",
+      "access": "read"
+    },
+    {
+      "tool": "model_assumptions",
+      "access": "read"
+    },
+    {
+      "tool": "model_data_and_results",
+      "access": "write",
+      "reversal": {
+        "owner": "user:REPLACE-student",
+        "window_hours": 168
+      }
+    }
+  ],
+  "inputs": {
+    "required": [
+      "new_filing",
+      "assumptions_version",
+      "value_change_threshold"
+    ],
+    "optional": []
+  },
+  "outputs": [
+    {
+      "item": "draft_for_review",
+      "recipient": "user:REPLACE-student"
+    }
+  ],
+  "escalation_rules": [
+    {
+      "trigger": "out_of_scope",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "never_do_match",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "missing_required_input",
+      "action": "ask_requester"
+    },
+    {
+      "trigger": "irreversible_action",
+      "action": "hold_for_approval",
+      "to": "approval_authority"
+    },
+    {
+      "trigger": "action_found_wrong",
+      "action": "notify_with_record",
+      "to": [
+        "escalation_recipient",
+        "reversal_owner"
+      ]
+    }
+  ],
+  "constraints": {
+    "irreversible_actions": "require_approval",
+    "max_tool_calls_per_run": 30,
+    "background_runs": true,
+    "retention_days": 365
+  }
+}

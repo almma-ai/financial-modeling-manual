@@ -1,0 +1,88 @@
+{
+  "spec": "delegation-charter/0.1.3",
+  "id": "chr_fsmm_ch09_integration_ties",
+  "version": 1,
+  "name": "The three ties, on every change",
+  "description": "Each time you change the model, an agent runs the three ties: the balance sheet balances, cash ties to the cash flow statement, and enterprise value bridges to equity value.",
+  "purpose": "A student exercise from The AI-Powered Financial Statements Modeling Manual, 2nd ed., chapter 9. Replace every value marked REPLACE before activating.",
+  "state": "draft",
+  "owner": {
+    "identity": "user:REPLACE-student"
+  },
+  "escalation_recipient": {
+    "identity": "user:REPLACE-student",
+    "backup": "role:REPLACE-instructor"
+  },
+  "approval_authority": {
+    "identity": "user:REPLACE-instructor"
+  },
+  "scope": {
+    "will_do": [
+      "Run the three ties for every forecast year",
+      "Report pass or the size of the gap"
+    ],
+    "never_do": [
+      {
+        "item": "Edit the workbook to force a tie",
+        "enforcement": "enforced",
+        "tool": "model_workbook"
+      },
+      {
+        "item": "Report a pass it did not compute",
+        "enforcement": "instructed"
+      }
+    ]
+  },
+  "systems": [
+    {
+      "tool": "model_workbook",
+      "access": "read"
+    }
+  ],
+  "inputs": {
+    "required": [
+      "model_workbook"
+    ],
+    "optional": []
+  },
+  "outputs": [
+    {
+      "item": "draft_for_review",
+      "recipient": "user:REPLACE-student"
+    }
+  ],
+  "escalation_rules": [
+    {
+      "trigger": "out_of_scope",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "never_do_match",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "missing_required_input",
+      "action": "ask_requester"
+    },
+    {
+      "trigger": "irreversible_action",
+      "action": "hold_for_approval",
+      "to": "approval_authority"
+    },
+    {
+      "trigger": "action_found_wrong",
+      "action": "notify_with_record",
+      "to": [
+        "escalation_recipient"
+      ]
+    }
+  ],
+  "constraints": {
+    "irreversible_actions": "require_approval",
+    "max_tool_calls_per_run": 30,
+    "background_runs": false,
+    "retention_days": 365
+  }
+}

@@ -7,6 +7,7 @@ Companion repository for *The AI-Powered Financial Statements Modeling Manual*, 
 | Folder | Contents | Status |
 | --- | --- | --- |
 | `pdf/` | The free PDF of the book | Posted on December 15, 2026 |
+| `charters/` | A starter charter for each chapter's "Delegate this to an AI agent" box, with a validator | Available |
 | `prompts/` | Every prompt printed in the book, by chapter, with the book's IDs (P1.1 to P14.6), ready to copy | Available |
 | `models/abc-manufacturing/` | The script that computes every figure of the ABC Manufacturing running example (Chapters 10 to 13) and its output, `results.json` | Available |
 | `tools/dcf-normalizer/` | A one-page tool that reads a DCF workbook and writes a neutral JSON case; it runs in your browser | Available |

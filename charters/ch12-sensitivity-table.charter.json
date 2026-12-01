@@ -1,0 +1,99 @@
+{
+  "spec": "delegation-charter/0.1.3",
+  "id": "chr_fsmm_ch12_sensitivity_table",
+  "version": 1,
+  "name": "The sensitivity table",
+  "description": "An agent builds the WACC-by-growth sensitivity table and the share of value that comes from the terminal value.",
+  "purpose": "A student exercise from The AI-Powered Financial Statements Modeling Manual, 2nd ed., chapter 12. Replace every value marked REPLACE before activating.",
+  "state": "draft",
+  "owner": {
+    "identity": "user:REPLACE-student"
+  },
+  "escalation_recipient": {
+    "identity": "user:REPLACE-student",
+    "backup": "role:REPLACE-instructor"
+  },
+  "approval_authority": {
+    "identity": "user:REPLACE-instructor"
+  },
+  "scope": {
+    "will_do": [
+      "Build the WACC-by-growth table",
+      "Report the terminal value's share of enterprise value"
+    ],
+    "never_do": [
+      {
+        "item": "Use a growth rate equal to or above the discount rate",
+        "enforcement": "enforced",
+        "tool": "model_sensitivity_tab"
+      },
+      {
+        "item": "Describe any cell as the right value",
+        "enforcement": "instructed"
+      }
+    ]
+  },
+  "systems": [
+    {
+      "tool": "model_workbook",
+      "access": "read"
+    },
+    {
+      "tool": "model_sensitivity_tab",
+      "access": "write",
+      "reversal": {
+        "owner": "user:REPLACE-student",
+        "window_hours": 168
+      }
+    }
+  ],
+  "inputs": {
+    "required": [
+      "model_workbook",
+      "wacc_range",
+      "growth_range"
+    ],
+    "optional": []
+  },
+  "outputs": [
+    {
+      "item": "draft_for_review",
+      "recipient": "user:REPLACE-student"
+    }
+  ],
+  "escalation_rules": [
+    {
+      "trigger": "out_of_scope",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "never_do_match",
+      "action": "hand_off",
+      "to": "escalation_recipient"
+    },
+    {
+      "trigger": "missing_required_input",
+      "action": "ask_requester"
+    },
+    {
+      "trigger": "irreversible_action",
+      "action": "hold_for_approval",
+      "to": "approval_authority"
+    },
+    {
+      "trigger": "action_found_wrong",
+      "action": "notify_with_record",
+      "to": [
+        "escalation_recipient",
+        "reversal_owner"
+      ]
+    }
+  ],
+  "constraints": {
+    "irreversible_actions": "require_approval",
+    "max_tool_calls_per_run": 30,
+    "background_runs": false,
+    "retention_days": 365
+  }
+}
